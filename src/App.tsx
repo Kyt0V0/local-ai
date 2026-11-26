@@ -1,51 +1,83 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { useEffect, useRef } from "react";
+import { stop } from "./lib/agent";
+import { isTauri } from "./lib/bridge";
+import { useStore } from "./lib/store";
+import { cx, isMac } from "./lib/util";
+import { ArtifactPanel } from "./components/ArtifactPanel";
+import { ChatView } from "./components/ChatView";
+import { FilesPanel } from "./components/FilesPanel";
+import { LoadErrorScreen, LockScreen } from "./components/LockScreen";
+import { ModelsView } from "./components/ModelsView";
+import { SettingsView } from "./components/SettingsView";
+import { Sidebar } from "./components/Sidebar";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+export default function App() {
+  const ready = useStore((s) => s.ready);
+  const locked = useStore((s) => s.vault?.locked ?? false);
+  const loadError = useStore((s) => s.loadError);
+  const view = useStore((s) => s.view);
+  const theme = useStore((s) => s.settings.theme);
+  const collapsed = useStore((s) => s.settings.sidebarCollapsed);
+  const artifact = useStore((s) => s.artifact);
+  const filesOpen = useStore((s) => s.filesOpen);
+  const toast = useStore((s) => s.toast);
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+  useEffect(() => {
+    void useStore.getState().init();
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme = theme === "system" ? (media.matches ? "dark" : "light") : theme;
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [theme]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const s = useStore.getState();
+      if (e.key === "Escape" && s.view === "chat" && s.activeId && s.running[s.activeId]) {
+        stop(s.activeId);
+        return;
+      }
+      if (!(isMac ? e.metaKey : e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "n") {
+        e.preventDefault();
+        s.newChat();
+      } else if (key === "k") {
+        e.preventDefault();
+        if (s.settings.sidebarCollapsed) s.updateSettings({ sidebarCollapsed: false });
+        setTimeout(() => searchRef.current?.focus(), 0);
+      } else if (key === "b") {
+        e.preventDefault();
+        s.updateSettings({ sidebarCollapsed: !s.settings.sidebarCollapsed });
+      } else if (key === ",") {
+        e.preventDefault();
+        s.setView("settings");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  if (!ready) return locked ? <LockScreen /> : loadError ? <LoadErrorScreen /> : <div className="boot" />;
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vitejs.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://reactjs.org" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
+    <div className={cx("app", isTauri && isMac && "mac-overlay", collapsed && "sidebar-collapsed")}>
+      {!collapsed && <Sidebar searchRef={searchRef} />}
+      <main className="main">{view === "chat" ? <ChatView /> : view === "models" ? <ModelsView /> : <SettingsView />}</main>
+      {artifact && view === "chat" && <ArtifactPanel />}
+      {filesOpen && !artifact && view === "chat" && <FilesPanel />}
+      {toast && (
+        <div className={cx("toast", toast.kind)} role="status">
+          {toast.text}
+        </div>
+      )}
+    </div>
   );
 }
-
-export default App;

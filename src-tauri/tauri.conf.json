@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "tauri-ollama-app",
-  "version": "0.1.0",
-  "identifier": "com.myapp.OllamaLocal",
+  "productName": "Local AI",
+  "version": "2.0.0",
+  "identifier": "dev.localai.workspace",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,9 +12,15 @@
   "app": {
     "windows": [
       {
-        "title": "tauri-ollama-app",
-        "width": 800,
-        "height": 600
+        "label": "main",
+        "title": "Local AI",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 760,
+        "minHeight": 520,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "dragDropEnabled": false
       }
     ],
     "security": {

@@ -1,17 +1,14 @@
 [package]
-name = "tauri-ollama-app"
-version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+name = "local-ai"
+version = "2.0.0"
+description = "Local AI - a local AI workspace"
+authors = ["Kyt0 V0"]
+license = "MIT"
 edition = "2021"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+rust-version = "1.88"
 
 [lib]
-# The `_lib` suffix may seem redundant but it is necessary
-# to make the lib name unique and wouldn't conflict with the bin name.
-# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "tauri_ollama_app_lib"
+name = "local_ai_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -20,6 +17,28 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "gzip", "brotli", "http2", "charset"] }
+tokio = { version = "1", features = ["fs", "process", "io-util", "time", "sync", "macros", "rt-multi-thread"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = "0.3"
+sha2 = "0.10"
+walkdir = "2"
+regex = "1"
+glob = "0.3"
+sysinfo = { version = "0.33", default-features = false, features = ["system"] }
+pdf-extract = "0.12.1"
+calamine = "0.38.0"
+quick-xml = "0.42.0"
+zip = { version = "9.7.3", default-features = false, features = ["deflate"] }
+aes-gcm = "0.10"
+argon2 = "0.5"
+keyring = { version = "3", default-features = false, features = ["apple-native", "windows-native", "async-secret-service", "tokio", "crypto-rust"] }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.dev.package.sha2]
+opt-level = 3
